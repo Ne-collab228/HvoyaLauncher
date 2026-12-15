@@ -181,6 +181,7 @@ window.addEventListener('blur', closeMenu);
 // ================================================================ events from python
 window.hvEvent = ev => {
   if (ev.type === 'task') onTask(ev);
+  else if (ev.type === 'accounts') { S.accounts = ev.accounts; renderAccountBtn(); renderSide(); }
   else if (ev.type === 'game') onGame(ev);
   else if (ev.type === 'log') {
     const arr = (S.logs[ev.inst] = S.logs[ev.inst] || []);
@@ -427,6 +428,25 @@ async function play(id, join) {
   if (!currentAccount()) { toast('Сначала добавьте аккаунт', 'warn'); openAccounts(); return; }
   if (!await memoryGate(id)) return;
   await safe(call('launch', id, typeof join === 'string' ? join : null));
+}
+/** Выбор аккаунта. Если игра запущена — предлагает перезапустить её с новым аккаунтом (та же сборка). */
+async function switchAccount(accId) {
+  if (accId === S.accounts.selected) return S.accounts;
+  const acc = S.accounts.accounts.find(a => a.id === accId);
+  const runIds = [...S.running];
+  let restart = false;
+  if (runIds.length && acc) {
+    const names = runIds.map(i => { const x = S.instances.find(n => n.id === i); return '«' + (x ? x.name : i) + '»'; }).join(', ');
+    restart = await confirmBox('Сменить аккаунт?',
+      `Сейчас запущена ${names}. Игру нужно перезапустить с аккаунтом ${acc.name} — она закроется (несохранённый прогресс в мире пропадёт) и сразу откроется снова.`,
+      'Перезапустить', false);
+    if (!restart) return null;
+  }
+  const r = await safe(call('select_account', accId));
+  if (!r) return null;
+  S.accounts = r; renderAccountBtn(); renderSide();
+  for (const id of runIds.filter(() => restart)) await safe(call('relaunch', id));
+  return r;
 }
 async function deleteInstance(inst) {
   if (!await confirmBox('Удалить сборку?', `Сборка «${inst.name}» и вся её папка (миры, моды, настройки) будут удалены без возможности восстановления.`)) return;
@@ -1021,7 +1041,7 @@ function openAccounts() {
     const accs = S.accounts.accounts;
     if (!accs.length) body.append(h('div', { class: 'muted', style: { marginBottom: '6px' } }, 'Аккаунтов пока нет. Добавьте офлайн-ник или войдите через Ely.by.'));
     accs.forEach(a => body.append(h('div', { class: 'acc' + (a.id === S.accounts.selected ? ' on' : ''), onclick: async () => {
-      const r = await safe(call('select_account', a.id)); if (r) { S.accounts = r; renderAccountBtn(); renderSide(); draw(); }
+      if (await switchAccount(a.id)) draw();
     } }, headEl(a, 34), h('div', { class: 'am' }, h('div', { class: 'an' }, a.name),
       h('div', { class: 'at' }, h('span', { class: 'acc-type ' + a.type }, a.type === 'elyby' ? 'Ely.by' : 'Офлайн'),
         a.id === S.accounts.selected ? ' · используется' : '')),
@@ -1084,7 +1104,9 @@ function openSettings() {
       ramControl(s.ramMax, v => { s.ramMax = v; }),
       h('div', { class: 'field', style: { marginTop: '10px', maxWidth: '200px', marginBottom: '10px' } }, h('label', null, 'Минимум (МБ)'), ramMin),
       h('label', { class: 'check', style: { display: 'flex' } }, h('input', { type: 'checkbox', checked: s.ramWarnings !== false, onchange: e => { s.ramWarnings = e.target.checked; } }),
-        'Предупреждать перед запуском, если памяти слишком много или мало для модов')),
+        'Предупреждать перед запуском, если памяти слишком много или мало для модов'),
+      h('label', { class: 'check', style: { display: 'flex', marginTop: '8px' } }, h('input', { type: 'checkbox', checked: s.overlayHotkey !== false, onchange: e => { s.overlayHotkey = e.target.checked; } }),
+        'В игре: Ctrl+Shift+A — панель смены аккаунта поверх окна Minecraft')),
     h('div', { class: 'card' }, h('h4', null, icon('terminal'), 'Java'),
       h('div', { class: 'row' }, java,
         h('button', { class: 'btn', onclick: async () => { const p = await safe(call('pick_java')); if (p) java.value = p; } }, 'Обзор…'),
@@ -1152,7 +1174,7 @@ function bindToolbar() {
     const r = e.currentTarget.getBoundingClientRect();
     const items = [{ header: 'Аккаунты' }];
     S.accounts.accounts.forEach(a => items.push({ label: a.name + (a.type === 'elyby' ? '  · Ely.by' : ''), icon: a.id === S.accounts.selected ? 'check' : null,
-      act: async () => { const res = await safe(call('select_account', a.id)); if (res) { S.accounts = res; renderAccountBtn(); renderSide(); } } }));
+      act: () => switchAccount(a.id) }));
     items.push('-', { label: 'Управление аккаунтами…', icon: 'user', act: openAccounts });
     menu(r.right - 220, r.bottom + 4, items);
   };

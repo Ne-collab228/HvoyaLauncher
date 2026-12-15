@@ -436,6 +436,25 @@ def kill(inst_id):
         p.kill()
 
 
+def stop_and_wait(inst_id, timeout=20):
+    """Останавливает игру и ждёт, пока читатель вывода закончит уборку (иначе он сотрёт запись нового запуска)."""
+    kill(inst_id)
+    end = time.time() + timeout
+    while inst_id in _running and time.time() < end:
+        time.sleep(0.1)
+    if inst_id in _running:
+        raise RuntimeError("Игра не закрылась — попробуйте ещё раз")
+
+
+def relaunch(inst_id, task):
+    """Перезапуск сборки с выбранным сейчас аккаунтом (смена аккаунта во время игры)."""
+    accounts.prepare_launch()      # ошибка входа — до закрытия игры, чтобы не терять сессию зря
+    if inst_id in _running:        # не is_running: после смерти процесса читатель ещё убирает за ним
+        task.set_status("Закрываем игру")
+        stop_and_wait(inst_id)
+    return launch(inst_id, task)
+
+
 def _log(inst_id, line, pending):
     _logs.setdefault(inst_id, collections.deque(maxlen=LOG_LIMIT)).append(line)
     pending.append(line)
@@ -504,6 +523,8 @@ def launch(inst_id, task, on_started=None, join=None):
     safe_cmd = " ".join("***" if c == acc["token"] and c != "0" else c for c in cmd)
     _log(inst_id, f"[Hvoya] Аккаунт: {acc['name']} ({acc['type']}), версия {vid}, RAM {ram} МБ", pending)
     _log(inst_id, f"[Hvoya] Команда: {safe_cmd}", pending)
+    if settings.get("overlayHotkey", True):
+        _log(inst_id, "[Hvoya] Ctrl+Shift+A в игре — сменить аккаунт (игра перезапустится)", pending)
     try:
         note = skins.prepare_launch(inst_id, instances.game_dir(inst_id), acc)
         if note:

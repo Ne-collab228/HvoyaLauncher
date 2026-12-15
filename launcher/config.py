@@ -33,6 +33,7 @@ DEFAULTS = {
     "checkUpdates": True,
     "autoInstallUpdates": False,  # сам скачивать и ставить обновления лаунчера (не во время игры)
     "discordRpc": True,
+    "overlayHotkey": True,    # Ctrl+Shift+A в игре — панель смены аккаунта (overlay.py)
     "ramWarnings": True,      # предупреждать о неудачном количестве памяти перед запуском
     "instSort": "name",       # name | recent | playtime | created
     "theme": "hvoya",         # см. ui/look.js THEMES

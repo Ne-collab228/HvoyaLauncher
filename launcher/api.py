@@ -8,7 +8,7 @@ import traceback
 import webview
 
 from . import (accounts, looks, playtime, share, config, content, crash, discord, events, export, game, importer, instances, memory, optimize,
-               shots, skins, sources, storage, updater, worlds, servers, modcheck, shortcut)
+               shots, skins, sources, storage, updater, worlds, servers, modcheck, shortcut, overlay)
 from .util import APP_VERSION, DATA, INSTANCES, total_ram_mb
 
 
@@ -37,6 +37,8 @@ class Api:
 
     def _attach(self, window):
         self._window = window
+        window.events.closing += overlay.shutdown
+        overlay.start()
 
     # ----------------------------------------------------------- general
     @api
@@ -181,6 +183,15 @@ class Api:
                 self._window.minimize()
 
         return events.run_task(f"Запуск «{inst['name']}»", lambda t: game.launch(inst_id, t, started, join), inst_id)
+
+    @api
+    def relaunch(self, inst_id, acc_id=None):
+        """Смена аккаунта прямо в игре: выбранный аккаунт → закрыть игру → запустить ту же сборку."""
+        inst = instances.get(inst_id)
+        if acc_id:
+            accounts.select(acc_id)
+
+        return events.run_task(f"Запуск «{inst['name']}»", lambda t: game.relaunch(inst_id, t), inst_id)
 
     @api
     def repair(self, inst_id):

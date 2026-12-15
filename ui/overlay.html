@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Hvoya — смена аккаунта</title>
+<style>
+:root{--bg:#1b1e21;--panel2:#22262a;--line:#2f3439;--text:#e4e7ea;--muted:#8d969d;--accent:#4caf6a;--accent-h:#5cc27b;--on:#0d1a11}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none}
+body{display:flex;flex-direction:column;border:1px solid var(--line)}
+header{padding:14px 16px 10px}
+h1{font-size:15px;font-weight:600}
+.sub{color:var(--muted);font-size:12px;margin-top:3px}
+#list{flex:1;overflow:auto;padding:4px 10px}
+#list::-webkit-scrollbar{width:6px}#list::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.acc{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:4px;background:var(--panel2)}
+.acc:hover,.acc.focus{border-color:var(--accent)}
+.acc.on{border-color:var(--line);cursor:default;opacity:.75}
+.ava{width:36px;height:36px;border-radius:7px;background:var(--accent);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+.am{min-width:0;flex:1}.an{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at{font-size:12px;color:var(--muted)}
+footer{padding:10px 16px 12px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:6px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.empty{color:var(--muted);padding:16px;text-align:center}
+.busy{position:fixed;inset:0;background:rgba(27,30,33,.9);display:none;place-items:center;font-size:14px}
+</style></head><body>
+<header><h1>Сменить аккаунт</h1><div class="sub" id="sub"></div></header>
+<div id="list"></div>
+<footer><span>↑↓ Enter — выбрать · Esc — закрыть</span><button id="x">Отмена</button></footer>
+<div class="busy" id="busy">Перезапускаем игру…</div>
+<script>
+let D = {accounts: [], selected: null}, idx = 0, shownAt = 0, busy = false;
+const api = () => window.pywebview.api;
+function draw() {
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  document.getElementById('sub').textContent = D.inst
+    ? `Игра «${D.inst}» перезапустится с выбранным аккаунтом` : 'Игра перезапустится с выбранным аккаунтом';
+  if (D.accent) document.documentElement.style.setProperty('--accent', D.accent);
+  if (!D.accounts.length) { list.innerHTML = '<div class="empty">Аккаунтов нет — добавьте их в лаунчере</div>'; return; }
+  D.accounts.forEach((a, i) => {
+    const el = document.createElement('div');
+    el.className = 'acc' + (a.id === D.selected ? ' on' : '') + (i === idx ? ' focus' : '');
+    el.innerHTML = '<div class="ava"></div><div class="am"><div class="an"></div><div class="at"></div></div>';
+    el.querySelector('.ava').textContent = (a.name || '?')[0].toUpperCase();
+    el.querySelector('.an').textContent = a.name;
+    el.querySelector('.at').textContent = (a.type === 'elyby' ? 'Ely.by' : 'Офлайн') + (a.id === D.selected ? ' · сейчас в игре' : '');
+    el.onclick = () => pick(a);
+    list.appendChild(el);
+  });
+}
+async function pick(a) {
+  if (busy || a.id === D.selected) return;
+  busy = true; document.getElementById('busy').style.display = 'grid';
+  await api().pick(a.id);
+}
+async function load() {
+  busy = false; document.getElementById('busy').style.display = 'none';
+  shownAt = Date.now();
+  D = await api().data();
+  idx = Math.max(0, D.accounts.findIndex(a => a.id !== D.selected));
+  draw();
+  window.focus();
+}
+window.ovReload = load;
+window.addEventListener('pywebviewready', load);
+document.getElementById('x').onclick = () => api().close();
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') api().close();
+  else if (e.key === 'ArrowDown') { idx = Math.min(idx + 1, D.accounts.length - 1); draw(); }
+  else if (e.key === 'ArrowUp') { idx = Math.max(idx - 1, 0); draw(); }
+  else if (e.key === 'Enter' && D.accounts[idx]) pick(D.accounts[idx]);
+});
+// blur, накопившийся, пока окно было спрятано, приходит сразу после повторного показа — перепроверяем
+window.addEventListener('blur', () => setTimeout(() => {
+  if (!busy && !document.hasFocus() && Date.now() - shownAt > 800) api().dismiss();
+}, 250));
+</script></body></html>
