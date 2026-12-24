@@ -45,6 +45,24 @@ def check(version):
         assert not errors, f"ошибки в окне: {errors}"
 
 
+def diagnose(proc, exe):
+    """Пишет в аннотации то, по чему видно, почему не вышло (журнал сборки виден не всем)."""
+    def note(title, text):
+        print(f"::warning title={title}::" + text.strip().replace("%", "%25").replace("\r", "").replace("\n", "%0A")[-3000:])
+
+    note("process", f"exit code: {proc.poll()}")
+    log = os.path.join(os.path.dirname(exe), "data", "launcher.log")
+    if os.path.isfile(log):
+        with open(log, encoding="utf-8", errors="replace") as f:
+            note("launcher.log", f.read() or "(пусто)")
+    else:
+        note("launcher.log", "файла нет")
+    ps = ("Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe' or Name='HvoyaLauncher.exe'\" | "
+          "Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.Name + ' ' + $_.CommandLine }")
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, errors="replace")
+    note("processes", out.stdout or "(нет)")
+
+
 def main():
     exe, version = os.path.abspath(sys.argv[1]), sys.argv[2]
     env = dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT}")
@@ -55,6 +73,7 @@ def main():
     except Exception as e:  # noqa: BLE001
         traceback.print_exc()
         print("::error::" + str(e).replace("\n", " ")[:900])
+        diagnose(proc, exe)
         sys.exit(1)
     finally:
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], check=False)
