@@ -64,6 +64,8 @@ def main():
         min_size=(900, 580), background_color="#16181a", text_select=False)
     api._attach(window)
     events.set_window(window)
+    if _arg("--debug-port"):      # для tools/smoke_test.py: управлять окном по DevTools Protocol
+        webview.settings["REMOTE_DEBUGGING_PORT"] = int(_arg("--debug-port"))
     webview.start(debug="--debug" in sys.argv, private_mode=False, http_port=_free_port(),
                   storage_path=os.path.join(DATA, "webview"))
 

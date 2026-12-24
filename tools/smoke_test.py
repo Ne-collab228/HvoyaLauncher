@@ -65,8 +65,7 @@ def diagnose(proc, exe):
 
 def main():
     exe, version = os.path.abspath(sys.argv[1]), sys.argv[2]
-    env = dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={PORT}")
-    proc = subprocess.Popen([exe], env=env)
+    proc = subprocess.Popen([exe, "--debug-port", str(PORT)])
     try:
         check(version)
         print("Проверка пройдена")
