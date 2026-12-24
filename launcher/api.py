@@ -8,7 +8,7 @@ import traceback
 import webview
 
 from . import (accounts, looks, playtime, share, config, content, crash, discord, events, export, game, importer, instances, memory, optimize,
-               shots, skins, sources, storage, updater, worlds, servers, modcheck, shortcut, overlay)
+               shots, skins, sources, storage, updater, worlds, servers, modcheck, shortcut, overlay, studio)
 from .util import APP_VERSION, DATA, INSTANCES, total_ram_mb
 
 
@@ -255,6 +255,14 @@ class Api:
         return events.run_task(f"Установка {title}",
                                lambda t: content.install_project(source, ptype, inst_id, project_id, version_id, t),
                                inst_id)
+
+    @api
+    def studio_mods(self):
+        return studio.overview()
+
+    @api
+    def studio_install(self, mod_id, name, inst_id=None):
+        return events.run_task(f"Установка {name}", lambda t: studio.install(mod_id, inst_id, t), inst_id)
 
     @api
     def install_modpack(self, source, project_id, version_id, name):

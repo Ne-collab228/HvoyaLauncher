@@ -202,6 +202,13 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .src { font-size: 10px; padding: 1px 6px; border-radius: 4px; text-transform: uppercase; letter-spacing: .04em; flex: none; }
 .src.modrinth { background: rgba(27,217,106,.13); color: #3ddc84; }
 .src.curseforge { background: rgba(241,100,54,.14); color: #f58a5f; }
+.src.hvoya { background: rgba(var(--accent-rgb),.16); color: var(--accent-h); }
+.studio-mod { display: flex; gap: 12px; align-items: flex-start; }
+.studio-mod .cmain { flex: 1; min-width: 0; }
+.studio-mod .cic { width: 44px; height: 44px; border-radius: 8px; background: var(--panel3) center/contain no-repeat; image-rendering: pixelated; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.studio-mod h4 { margin-bottom: 4px; }
+.studio-mod .hint { margin: 6px 0 0; }
+.studio-mod .chips { display: flex; justify-content: flex-start; gap: 6px; margin-top: 8px; }
 .citem .del { opacity: 0; }
 .citem:hover .del { opacity: 1; }
 .list-empty { padding: 50px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -455,6 +462,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .toolbar .tb { white-space: nowrap; }
 #sortBtn span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1300px) { #sortBtn span { display: none; } .toolbar .tb-search { width: 170px; } }
+@media (max-width: 1060px) { .toolbar [data-act=studio] span { display: none; } .toolbar .tb-search { width: 130px; } }
 .pt-card .hint { margin: 10px 0 0; }
 .pt-labels { min-height: 15px; }
 

@@ -33,7 +33,7 @@ function fmtDate(ts) {
   return d.toLocaleDateString('ru', { day: 'numeric', month: 'short', year: d.getFullYear() !== now.getFullYear() ? 'numeric' : undefined });
 }
 const LOADER_NAMES = { vanilla: 'Vanilla', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt' };
-const SRC_NAMES = { modrinth: 'Modrinth', curseforge: 'CurseForge' };
+const SRC_NAMES = { modrinth: 'Modrinth', curseforge: 'CurseForge', hvoya: 'Hvoya' };
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 async function call(name, ...args) {
@@ -1159,6 +1159,7 @@ function bindToolbar() {
       } },
     ]);
   };
+  document.querySelector('[data-act=studio]').onclick = () => openStudio();
   document.querySelector('[data-act=storage]').onclick = openStorage;
   document.querySelector('[data-act=settings]').onclick = openSettings;
   document.querySelector('[data-act=look]').onclick = () => openAppearance();
