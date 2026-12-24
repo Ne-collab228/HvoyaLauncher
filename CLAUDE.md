@@ -45,7 +45,8 @@
 - `build.bat` — PyInstaller (`dist/HvoyaLauncher.exe`) + Inno Setup 6 (`installer.iss` → `dist/HvoyaLauncher-Setup-<ver>.exe`).
 - Версию менять в двух местах: `launcher/util.py` (`APP_VERSION`) и `installer.iss` (`AppVersion`).
 - **В каждый релиз класть файл с именем ровно `HvoyaLauncher.exe`** (по нему работает автообновление) и `HvoyaLauncher-Setup-X.Y.exe`.
-- Релиз: `gh release create vX.Y dist/HvoyaLauncher-Setup-X.Y.exe dist/HvoyaLauncher.exe --title ... --notes-file ...`.
+- Релиз: поднять версию, обновить `.github/release-notes.md` и запушить ветку `release-X.Y.Z` — `.github/workflows/release.yml` соберёт на Windows, проверит запуск exe (`tools/smoke_test.py`) и создаст **черновик** релиза. Посмотреть `smoke.png`, удалить его из файлов релиза и опубликовать.
+- Названия веток: коротко, по-английски, через дефис, по смыслу (`studio-mods-tab`).
 
 ## Грабли
 - pywebview с `private_mode=False` всегда берёт порт 42001 → вторая копия получает ошибку Edge/серый экран. Поэтому `http_port=_free_port()` и mutex.

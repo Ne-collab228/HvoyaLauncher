@@ -1,0 +1,58 @@
+# Сборка релиза на Windows. Запуск: запушить ветку release-X.Y.Z (или кнопкой Run workflow).
+# Получается черновик релиза: проверить smoke.png, удалить его из файлов и опубликовать.
+name: release
+
+on:
+  push:
+    branches: ['release-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Версия
+        shell: pwsh
+        run: |
+          $app = [regex]::Match((Get-Content launcher/util.py -Raw), 'APP_VERSION = "([^"]+)"').Groups[1].Value
+          $iss = [regex]::Match((Get-Content installer.iss -Raw), '#define AppVersion "([^"]+)"').Groups[1].Value
+          if ($app -ne $iss) { Write-Output "::error::Версии разные: util.py $app, installer.iss $iss"; exit 1 }
+          "VERSION=$app" >> $env:GITHUB_ENV
+
+      - name: Зависимости
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -q -r requirements.txt pyinstaller pillow
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --version=6.4.3 -y --no-progress
+          }
+
+      - name: Сборка
+        shell: cmd
+        run: call build.bat
+
+      - name: Проверка запуска
+        shell: pwsh
+        run: |
+          python -m pip install -q playwright
+          python tools/smoke_test.py dist\HvoyaLauncher.exe $env:VERSION
+
+      - name: Черновик релиза
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $title = $env:VERSION -replace '\.0$', ''
+          gh release create "v$env:VERSION" dist\HvoyaLauncher.exe "dist\HvoyaLauncher-Setup-$env:VERSION.exe" smoke.png `
+            --draft --target $env:GITHUB_SHA --title "Hvoya Launcher $title" --notes-file .github\release-notes.md
